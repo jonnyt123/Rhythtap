@@ -78,3 +78,41 @@ Deno.test('stopping a pending preview aborts its audio request', async () => {
     assertEquals(error.name, 'AbortError');
   });
 });
+
+Deno.test('aborting a stalled cached stream cancels the reader without waiting for its source', async () => {
+  const controller = new AbortController();
+  let cancelled = 0;
+  let startRead!: () => void;
+  const reading = new Promise<void>(resolve => { startRead = resolve; });
+  const stream = new ReadableStream<Uint8Array>({
+    pull() { startRead(); },
+    cancel() { cancelled++; return new Promise<void>(() => {}); },
+  }, { highWaterMark: 0 });
+  const response = new Response(stream);
+  const originalCaches = Object.getOwnPropertyDescriptor(globalThis, 'caches');
+  const originalFetch = globalThis.fetch;
+  Object.defineProperty(globalThis, 'caches', {
+    configurable: true,
+    value: { open: async () => ({ match: async () => response }) },
+  });
+  globalThis.fetch = async () => { throw new Error('Unexpected network fetch'); };
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const preview = loadTrackPreview('/song.mp3', 'test-cache', controller.signal);
+    await reading;
+    controller.abort();
+    const deadline = new Promise<never>((_, reject) => {
+      timeout = setTimeout(() => reject(new Error('Cancelled preview did not settle')), 1000);
+    });
+    const error = await assertRejects(() => Promise.race([preview, deadline]), DOMException);
+    assertEquals(error.name, 'AbortError');
+    assertEquals(cancelled, 1);
+    assertEquals(stream.locked, false);
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+    globalThis.fetch = originalFetch;
+    if (originalCaches) Object.defineProperty(globalThis, 'caches', originalCaches);
+    else Reflect.deleteProperty(globalThis, 'caches');
+  }
+});
