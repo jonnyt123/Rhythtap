@@ -33,6 +33,8 @@ jobs:
       - run: npm ci
       - name: Build originals-only archive
         run: npm run build:crazygames
+        env:
+          VITE_RHYTHTAP_BUILD: ${{ github.sha }}
       - name: Install browser runtime
         run: |
           npm install --no-save --no-package-lock playwright@1.55.0
