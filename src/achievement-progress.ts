@@ -43,6 +43,7 @@ export const parseLocalCoinMilestones=(keys:string[]):AchievementMilestone[]=>{
 export const normalizeCloudCoinMilestones=(rows:unknown[]):AchievementMilestone[]=>{
  const out:AchievementMilestone[]=[];
  for(const raw of rows){
+  if(!raw||typeof raw!=='object')continue;
   const row=raw as Record<string,unknown>;
   const songId=String(row.song_id||''),difficulty=String(row.difficulty||''),milestone=String(row.milestone||'');
   if(!OFFICIAL_IDS.has(songId)||!DIFFICULTIES.has(difficulty)||!MILESTONES.has(milestone as AchievementMilestoneType))continue;
@@ -63,7 +64,7 @@ export const buildAchievementProgress=(milestones:AchievementMilestone[],unlocke
  const bySong=new Map<string,{first:boolean;s:Set<string>;fc:Set<string>}>();
  for(const entry of SONG_STORE_CATALOG)bySong.set(entry.songId,{first:false,s:new Set(),fc:new Set()});
  for(const item of milestones){
-  if(!OFFICIAL_IDS.has(item.songId))continue;
+  if(!OFFICIAL_IDS.has(item.songId)||!DIFFICULTIES.has(item.difficulty)||!MILESTONES.has(item.milestone))continue;
   const key=`${item.songId}:${item.difficulty}:${item.milestone}`;
   if(seen.has(key))continue;
   seen.add(key);

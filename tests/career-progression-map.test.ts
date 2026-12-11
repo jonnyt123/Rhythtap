@@ -1,5 +1,5 @@
 import {assert,assertEquals} from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import {buildAchievementProgress,parseLocalCoinMilestones} from '../src/achievement-progress.ts';
+import {buildAchievementProgress,parseLocalCoinMilestones,normalizeCloudCoinMilestones,type AchievementMilestone} from '../src/achievement-progress.ts';
 import {buildCareerRoadmap,nextCareerGoalForSong} from '../src/career-progression-model.ts';
 import {STARTER_SONG_IDS} from '../src/song-economy.ts';
 
@@ -76,4 +76,16 @@ Deno.test('career map remains phone-safe and accessible',()=>{
  assert(css.includes('@media(prefers-reduced-motion:reduce)'));
  assert(component.includes('aria-label="Career setlist progression"'));
  assert(component.includes('aria-label="Back to achievements"'));
+});
+
+Deno.test('malformed milestones cannot inflate mastery or crash career progress',()=>{
+ const malformed={songId:'voltage',difficulty:'EXTREME',milestone:'s-rank',coinAwarded:0} as unknown as AchievementMilestone;
+ const valid=parseLocalCoinMilestones(['voltage:EASY:s-rank','voltage:EASY:s-rank']);
+ const progress=buildAchievementProgress([malformed,...valid],STARTER_SONG_IDS);
+ assertEquals(progress.sRanks,1);
+ assertEquals(progress.songs[0].sRankDifficulties,['EASY']);
+ assertEquals(normalizeCloudCoinMilestones([null,undefined,42,{}]),[]);
+});
+Deno.test('achievement account changes remount the read-only career state',()=>{
+ assert(transform.includes("key={playerAccount.userId??'guest'}"));
 });

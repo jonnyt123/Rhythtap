@@ -13,14 +13,29 @@ on:
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/destructive-mobile-qa.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/qa-telemetry.mjs'
+      - 'scripts/destructive-mobile-qa-v2.mjs'
+      - 'scripts/android-mobile-qa.mjs'
+      - 'scripts/mobile-visual-regression.mjs'
+      - 'scripts/release-blocker-qa.mjs'
+      - '.github/workflows/destructive-mobile-qa.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Keep the latest QA evidence for a branch while avoiding obsolete parallel browser runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   mobile-qa:
-    runs-on: ubuntu-latest
+    # Playwright 1.55 lacks Ubuntu 26.04 browser installers; use supported LTS image.
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5

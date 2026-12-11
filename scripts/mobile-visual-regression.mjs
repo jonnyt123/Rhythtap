@@ -1,11 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import {registerQaTelemetryRoute} from './qa-telemetry.mjs';
 import {chromium,webkit,devices} from 'playwright';
 
 const target=process.env.RHYTHTAP_QA_URL||'http://127.0.0.1:4173/Rhythtap/';
 const out=path.resolve(process.env.RHYTHTAP_QA_OUT||'qa-artifacts');
 const MIN_PAINTED_PNG_BYTES=30000;
 const issues=[];
+const notes=[];
 await fs.mkdir(out,{recursive:true});
 
 const slug=value=>value.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -44,7 +46,9 @@ async function newContext(browser,landscape=false,viewport=null){
  const landscapeProfile=devices['iPhone 14 landscape'];
  const profile=landscape&&landscapeProfile?landscapeProfile:portrait;
  const size=viewport?{viewport,screen:viewport}:{};
- return browser.newContext({...profile,...size,locale:'en-CA',timezoneId:'America/Toronto'});
+ const context=await browser.newContext({...profile,...size,locale:'en-CA',timezoneId:'America/Toronto'});
+ await registerQaTelemetryRoute(context);
+ return context;
 }
 
 async function prepareHome(page,{xp=null}={}){
@@ -55,7 +59,14 @@ async function prepareHome(page,{xp=null}={}){
   localStorage.setItem('rhythmtap-tutorial-complete-v1','1');
   localStorage.setItem('rhythmtap-tutorial-seen','1');
   localStorage.setItem('rhythtap-graphics','LOW');
-  if(xp!==null)localStorage.setItem('rhythtap-profile',JSON.stringify({xp}));
+  if(xp!==null){
+   localStorage.setItem('rhythtap-profile',JSON.stringify({xp}));
+   // Stress the real coin wallet independently of legacy XP; the old XP-credit
+   // display no longer exists, and a previously seeded wallet must not be reused.
+   localStorage.setItem('rhythtap-song-economy-v1',JSON.stringify({
+    version:1,coins:1000000,unlockedSongIds:['voltage','sickness','never-left','fly-eagle'],coinMilestones:[]
+   }));
+  }
  },{xp});
  await page.reload({waitUntil:'domcontentloaded',timeout:45000});
  await page.waitForTimeout(700);
@@ -198,12 +209,21 @@ async function checkExactMainMenuViewport(browserName,browser,viewport,{largeVal
   }
   if(largeValues){
    const stats=(await page.locator('.reference-stat-row').allTextContents()).join(' | ');
-   if(!stats.replaceAll(',','').includes('1000000'))add(browserName,'high',`${label}: 1,000,000-credit stress value missing`,stats);
+   if(!stats.replaceAll(',','').includes('1000000'))add(browserName,'high',`${label}: 1,000,000-coin wallet stress value missing`,stats);
   }
 
   await capturePaint(page,browserName,label);
   for(const error of pageErrors)add(browserName,'critical',`${label}: page exception`,error);
-  for(const error of consoleErrors.filter(value=>!/favicon|Failed to load resource.*404/i.test(value)))add(browserName,'high',`${label}: console error`,error);
+  // The GitHub runner may lack DNS access to the real Supabase host. That is
+  // external service availability, not a visual-paint defect. Preserve it in
+  // evidence while keeping every other console error release-blocking.
+  for(const error of consoleErrors){
+   if(/Failed to load resource: Error resolving .*\.supabase\.co.*Name or service not known/i.test(error)){
+    notes.push(`${browserName}: ${label}: external Supabase DNS unavailable — ${error}`);
+    continue;
+   }
+   if(!/favicon|Failed to load resource.*404/i.test(error))add(browserName,'high',`${label}: console error`,error);
+  }
  }catch(error){
   add(browserName,'critical',`${label}: viewport QA aborted`,error instanceof Error?error.stack||error.message:String(error));
  }finally{
@@ -222,9 +242,9 @@ async function checkExactMainMenuViewport(browserName,browser,viewport,{largeVal
 
 const severity={critical:4,high:3,medium:2,low:1};
 issues.sort((a,b)=>severity[b.severity]-severity[a.severity]);
-const report={target,generatedAt:new Date().toISOString(),minimumPaintedPngBytes:MIN_PAINTED_PNG_BYTES,issues};
+const report={target,generatedAt:new Date().toISOString(),minimumPaintedPngBytes:MIN_PAINTED_PNG_BYTES,issues,notes};
 await fs.writeFile(path.join(out,'visual-report.json'),JSON.stringify(report,null,2));
-const markdown=['# RhythmTap mobile visual paint QA','',`Target: ${target}`,`Issues: ${issues.length}`,'',...issues.map((issue,index)=>`${index+1}. **${issue.severity.toUpperCase()} — ${issue.title}** (${issue.browser})\n   ${issue.detail}`)].join('\n');
+const markdown=['# RhythmTap mobile visual paint QA','',`Target: ${target}`,`Issues: ${issues.length}`,'',...issues.map((issue,index)=>`${index+1}. **${issue.severity.toUpperCase()} — ${issue.title}** (${issue.browser})\n   ${issue.detail}`),...(notes.length?['','## External network diagnostics',...notes.map(note=>`- ${note}`)]:[])].join('\n');
 await fs.writeFile(path.join(out,'visual-report.md'),markdown);
 console.log(markdown);
 if(issues.some(issue=>issue.severity==='critical'||issue.severity==='high'))process.exitCode=1;
