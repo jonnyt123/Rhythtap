@@ -17,17 +17,25 @@ export async function loadTrackPreview(path: string, audioCache: string, signal:
   const reader = response.body.getReader();
   const prefix = new Uint8Array(TRACK_PREVIEW_MAX_BYTES);
   let length = 0;
+  // Cache Storage responses are not bound to the fetch AbortSignal. Cancel the
+  // reader itself to settle any pending read, regardless of the source.
+  const cancelReader = () => { void reader.cancel().catch(() => {}); };
+  signal.addEventListener('abort', cancelReader, { once: true });
   try {
     while (length < prefix.length) {
       signal.throwIfAborted();
       const { done, value } = await reader.read();
+      signal.throwIfAborted();
       if (done) break;
       const chunk = value.subarray(0, prefix.length - length);
       prefix.set(chunk, length);
       length += chunk.length;
     }
   } finally {
-    await reader.cancel().catch(() => {});
+    signal.removeEventListener('abort', cancelReader);
+    // Do not await underlying cancellation: a tee'd stream may wait on its
+    // other branch even though this reader is already closed.
+    cancelReader();
     reader.releaseLock();
   }
   signal.throwIfAborted();
