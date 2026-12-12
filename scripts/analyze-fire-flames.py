@@ -5,6 +5,7 @@ import json
 import subprocess
 from pathlib import Path
 import numpy as np
+import imageio_ffmpeg
 
 RATE = 22050
 FFT = 1024
@@ -122,7 +123,7 @@ def main():
     self_test()
     if not args.audio:
         return
-    raw=subprocess.check_output(["ffmpeg","-v","error","-i",str(args.audio),"-ac","1","-ar",str(RATE),"-f","f32le","-"])
+    raw=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),"-v","error","-i",str(args.audio),"-ac","1","-ar",str(RATE),"-f","f32le","-"])
     samples=np.frombuffer(raw,dtype="<f4")
     assert len(samples)>RATE*60, "Missing or truncated production recording"
     peaks=detect(samples)

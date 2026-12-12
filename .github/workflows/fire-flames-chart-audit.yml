@@ -20,8 +20,8 @@ jobs:
           deno-version: v2.x
       - name: Set up offline audio analysis dependencies
         run: |
-          python -m pip install numpy==2.2.6
-          ffmpeg -version | head -n 1
+          python -m pip install numpy==2.2.6 imageio-ffmpeg==0.6.0
+          python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_version())'
       - name: Export exact current authoritative V5 baseline
         run: |
           deno eval --node-modules-dir=auto 'import {buildCanonicalChart} from "./supabase/functions/validate-match/validator-v5.ts"; console.log(JSON.stringify(Object.fromEntries(["EASY","NORMAL","HARD"].map(d=>[d,buildCanonicalChart("through-fire-flames",d).notes]))))' > /tmp/fire-flames-v5.json
