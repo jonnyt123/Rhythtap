@@ -17,7 +17,7 @@ for(const [engine,launcher] of [['chromium',chromium],['webkit',webkit]]){
   // Local synthetic fixture, no live user/account/analytics writes.
   await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
   await page.addInitScript(({song})=>{
-   localStorage.setItem('rhythtap-tutorial-complete-v1','1');
+   localStorage.setItem('rhythmtap-tutorial-complete-v1','1');
    localStorage.setItem('rhythtap-tutorial-seen','1');
    localStorage.setItem('rhythtap-calibration-offset-v1','0');
    localStorage.setItem('ntr-speed','1');

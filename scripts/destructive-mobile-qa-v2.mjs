@@ -17,9 +17,10 @@ async function fresh(browser,engine,{landscape=false}={}){
  await registerQaTelemetryRoute(context);
  const page=await context.newPage();
  const pageErrors=[];page.on('pageerror',e=>pageErrors.push(String(e)));
- await page.goto(target,{waitUntil:'domcontentloaded',timeout:45000});
- await page.evaluate(()=>{localStorage.setItem('rhythmtap-tutorial-complete-v1','1');localStorage.setItem('rhythtap-tutorial-seen','1')});
- await page.reload({waitUntil:'domcontentloaded'});await page.waitForTimeout(700);
+ // Seed only this fresh anonymous context before its first navigation. The
+ // dedicated settings and offline scenarios still exercise real reloads.
+ await page.addInitScript(()=>{localStorage.setItem('rhythmtap-tutorial-complete-v1','1');localStorage.setItem('rhythtap-tutorial-seen','1')});
+ await page.goto(target,{waitUntil:'domcontentloaded',timeout:45000});await page.waitForTimeout(700);
  // The tutorial may still be active after a storage-seeded reload.
  const tutorial=page.locator('.tutorial-screen').filter({visible:true}).first();
  if(await vis(tutorial,900)){
