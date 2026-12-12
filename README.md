@@ -221,3 +221,7 @@ Run `npm run build:crazygames` to produce `artifacts/rhythmtap-crazygames.zip`.
 The ZIP contains relative paths and only the three synthesized tracks Midnight Voltage, Afterglow Circuit, and Zero Gravity. This dedicated guest build opens directly on Easy gameplay. One tap starts the first song, with retry and next-track actions after completion.
 
 The packaging guard rejects a build above 20,000,000 uncompressed bytes, more than 1,500 files, or bundled audio/preview directories. Accounts, purchases, and multiplayer are absent from this build's reachable flow. Platform SDK integration and CrazyGames Preview/QA approval remain release gates before submission.
+
+### Optional CrazyGames SDK v3 candidate
+
+Run `npm run build:crazygames:sdk` to generate `artifacts/rhythmtap-crazygames-sdk.zip`. The normal Basic Launch package remains SDK-free. The SDK candidate uses only the official SDK v3 script, awaits bounded initialization, reports gameplay start/stop, and applies the platform mute setting to the synthesized audio master gain without stopping the rhythm clock. It does not include ads, accounts, recorded audio or purchases. Local/mock SDK tests do not replace Developer Portal Preview validation or Full Launch approval. See https://docs.crazygames.com/sdk/intro/ and https://docs.crazygames.com/sdk/game/.
