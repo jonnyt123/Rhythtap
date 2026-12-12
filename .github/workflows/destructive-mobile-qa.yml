@@ -16,6 +16,12 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'src/main.tsx'
+      - 'src/gameplay-frame.ts'
+      - 'src/lane-note-window.ts'
+      - 'src/mobile-gameplay-performance.css'
+      - 'scripts/multiplayer-transform.ts'
+      - 'scripts/multiplayer-hardening-transform.ts'
       - 'scripts/qa-telemetry.mjs'
       - 'scripts/destructive-mobile-qa-v2.mjs'
       - 'scripts/android-mobile-qa.mjs'
