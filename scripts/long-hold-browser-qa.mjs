@@ -5,17 +5,37 @@ import {mkdir} from 'node:fs/promises';
 const base=process.env.RHYTHTAP_QA_URL||'http://127.0.0.1:4173/Rhythtap/';
 const origin=new URL(base).origin;
 const notes=[{id:0,time:2000,lane:0,duration:3000},{id:1,time:6000,lane:1,duration:2200},{id:2,time:9000,lane:2}];
-const song={id:'tap-qa-long-hold',title:'QA Long Hold',artist:'Synthetic QA',bpm:120,color:'#00dfff',root:45,progression:[0],melody:[0],unlockLevel:1,duration:12,localAudio:true,audioName:'qa.wav',charts:{EASY:notes,NORMAL:notes,HARD:notes}};
+const song={id:'tap-qa-long-hold',title:'QA Long Hold',artist:'Synthetic QA',bpm:120,color:'#00dfff',root:45,progression:[0],melody:[0],unlockLevel:1,duration:12,audioFile:'__qa/hold.wav',charts:{EASY:notes,NORMAL:notes,HARD:notes}};
+// Generate deterministic PCM bytes in Node. Serve from the test origin only.
+const rate=8000,samples=rate*12,wav=Buffer.alloc(44+samples*2);
+wav.write('RIFF',0);wav.writeUInt32LE(36+samples*2,4);wav.write('WAVE',8);
+wav.write('fmt ',12);wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);
+wav.writeUInt32LE(rate,24);wav.writeUInt32LE(rate*2,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);
+wav.write('data',36);wav.writeUInt32LE(samples*2,40);
+for(let i=0;i<samples;i++)wav.writeInt16LE(Math.round(900*Math.sin(i*2*Math.PI*220/rate)),44+i*2);
 await mkdir('hold-qa',{recursive:true});
 for(const [engine,launcher] of [['chromium',chromium],['webkit',webkit]]){
  const browser=await launcher.launch({headless:true});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
   page.setDefaultTimeout(15000);
   const errors=[];
   page.on('pageerror',e=>errors.push(String(e)));
   // Local synthetic fixture, no live user/account/analytics writes.
-  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await page.route('**/*',r=>{
+   const url=new URL(r.request().url());
+   if(url.origin!==origin)return r.abort();
+   if(url.pathname.endsWith('/__qa/hold.wav')){
+    const range=r.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/);
+    if(range){
+     const start=Number(range[1]),end=Math.min(wav.length-1,range[2]?Number(range[2]):wav.length-1);
+     if(start>end)return r.fulfill({status:416,headers:{'Content-Range':'bytes */'+wav.length}});
+     return r.fulfill({status:206,contentType:'audio/wav',headers:{'Accept-Ranges':'bytes','Content-Range':'bytes '+start+'-'+end+'/'+wav.length,'Content-Length':String(end-start+1)},body:wav.subarray(start,end+1)});
+    }
+    return r.fulfill({status:200,contentType:'audio/wav',headers:{'Content-Length':String(wav.length),'Accept-Ranges':'bytes'},body:wav});
+   }
+   return r.continue();
+  });
   await page.addInitScript(({song})=>{
    localStorage.setItem('rhythmtap-tutorial-complete-v1','1');
    localStorage.setItem('rhythtap-tutorial-seen','1');
@@ -26,22 +46,6 @@ for(const [engine,launcher] of [['chromium',chromium],['webkit',webkit]]){
    HTMLMediaElement.prototype.play=function(){window.__qaMedia=this;return play.call(this)};
   },{song});
   await page.goto(base,{waitUntil:'domcontentloaded'});
-  await page.evaluate(async id=>{
-   const rate=8000,samples=rate*12,buffer=new ArrayBuffer(44+samples*2),view=new DataView(buffer);
-   const ascii=(at,s)=>{for(let i=0;i<s.length;i++)view.setUint8(at+i,s.charCodeAt(i))};
-   ascii(0,'RIFF');view.setUint32(4,36+samples*2,true);ascii(8,'WAVE');ascii(12,'fmt ');
-   view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
-   view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
-   ascii(36,'data');view.setUint32(40,samples*2,true);
-   for(let i=0;i<samples;i++)view.setInt16(44+i*2,Math.round(900*Math.sin(i*2*Math.PI*220/rate)),true);
-   await new Promise((resolve,reject)=>{
-    const req=indexedDB.open('rhythtap-audio',1);
-    req.onupgradeneeded=()=>req.result.createObjectStore('tracks');
-    req.onerror=()=>reject(req.error);
-    req.onsuccess=()=>{const db=req.result,tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').put(new Blob([buffer],{type:'audio/wav'}),id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}};
-   });
-  },song.id);
-  await page.reload({waitUntil:'domcontentloaded'});
   if(await page.locator('.tutorial-screen').count())await page.getByRole('button',{name:'Exit tutorial'}).click();
   await page.locator('.metal-home').waitFor();
   await page.locator('.metal-menu-charts').click();
