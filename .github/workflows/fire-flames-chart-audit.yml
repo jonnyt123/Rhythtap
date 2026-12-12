@@ -1,0 +1,29 @@
+name: Fire and Flames audio chart audit
+on:
+  push:
+    branches: ['fix/gameplay-frame-pacing-audio-chart']
+    paths: ['scripts/analyze-fire-flames.py','.github/workflows/fire-flames-chart-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Set up offline audio analysis dependencies
+        run: |
+          python -m pip install numpy==2.2.6 imageio-ffmpeg==0.6.0
+          python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_version())'
+      - name: Export exact current authoritative V5 baseline
+        run: |
+          deno eval --node-modules-dir=auto 'import {buildCanonicalChart} from "./supabase/functions/validate-match/validator-v5.ts"; console.log(JSON.stringify(Object.fromEntries(["EASY","NORMAL","HARD"].map(d=>[d,buildCanonicalChart("through-fire-flames",d).notes]))))' > /tmp/fire-flames-v5.json
+      - name: Analyze the actual checked-in recording and verify candidate
+        run: python scripts/analyze-fire-flames.py --audio public/audio/through-fire-flames.mp3 --baseline /tmp/fire-flames-v5.json --output /tmp/fire-flames-candidate.json

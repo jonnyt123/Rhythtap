@@ -35,6 +35,8 @@ jobs:
           deno-version: v2.x
       - name: Run production gameplay timing checks
         run: deno test --allow-read tests/gameplay-quality.test.ts
+      - name: Run frame geometry and synchronous scoring regressions
+        run: deno test --allow-read tests/gameplay-frame.test.ts
       - name: Run event-timestamped input timing guard
         run: deno test --allow-read tests/input-timing.test.ts
       - name: Run high-resolution media clock guard
