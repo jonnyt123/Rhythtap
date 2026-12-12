@@ -1,0 +1,53 @@
+name: Long Hold Gameplay QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/main.tsx'
+      - 'src/lane-note-window.ts'
+      - 'scripts/long-hold-browser-qa.mjs'
+      - '.github/workflows/long-hold-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  holds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build production game
+        run: npm run build
+        env:
+          VITE_RHYTHTAP_BUILD: ${{ github.sha }}
+          VITE_STRIPE_BILLING_ENV: test
+      - name: Install browsers
+        run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - name: Start local game preview
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/hold-preview.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:4173/Rhythtap/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/hold-preview.log
+          exit 1
+      - name: Exercise sustained holds in Chromium and WebKit
+        run: node scripts/long-hold-browser-qa.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: long-hold-qa-${{ github.sha }}
+          path: hold-qa/
+          if-no-files-found: warn
+          retention-days: 7
