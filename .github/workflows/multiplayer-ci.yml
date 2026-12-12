@@ -57,6 +57,8 @@ jobs:
         run: deno test --allow-read tests/engagement-ui.test.ts
       - name: Run track preview download and cancellation guards
         run: deno test --allow-read tests/track-preview.test.ts
+      - name: Run career roadmap and milestone validation
+        run: deno test --unstable-sloppy-imports --allow-read tests/career-progression-map.test.ts tests/progression-achievements.test.ts
       - name: Run mobile layout regression guards
         run: deno test --allow-read tests/mobile-layout.test.ts
       - name: Run full-screen scrolling regression guard
