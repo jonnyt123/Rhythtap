@@ -1,5 +1,5 @@
 import {assertEquals} from 'https://deno.land/std@0.224.0/assert/mod.ts';
-import {createPortalSdk} from '../src/crazygames-sdk.ts';
+import {createPortalSdk} from '../src/crazygames-sdk-core.ts';
 
 Deno.test('SDK initialization is idempotent and lifecycle is deduplicated',async()=>{
  let initialized=0,listener:(s:{muteAudio?:boolean})=>void=()=>{};
