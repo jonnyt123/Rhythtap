@@ -27,3 +27,14 @@ Deno.test('V6 chart geometry, density, versioned server parity and scoring',()=>
   assertEquals(result.perfect,notes.length);assertEquals(result.miss,0);assertEquals(result.accuracy,100);assertEquals(result.maxCombo,notes.length);
  }
 });
+
+Deno.test('migration keeps old scores and uses a distinct V6 row at every difficulty',async()=>{
+ const sql=await Deno.readTextFile('supabase/migrations/20261212121000_fire_flames_chart_v6.sql');
+ assert(sql.includes("chart_version=6 and song_id='through-fire-flames'"));
+ assert(sql.includes("when p_chart_version=6 or p_difficulty='HARD'"));
+ assert(sql.includes("when validated.validation_version=6 or validated.difficulty='HARD'"));
+ assert(sql.includes('on conflict (user_id, song_id, difficulty, chart_version)'));
+ assert(sql.includes('source_run_id, miss_hits, bonus_eligible'));
+ assert(sql.includes('p_run_id, p_miss_hits, true'));
+ assert(!/\b(delete\s+from|truncate\s+table|drop\s+table|update\s+public\.player_song_scores)\b/i.test(sql));
+});
