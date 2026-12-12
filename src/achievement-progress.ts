@@ -2,12 +2,15 @@ import {SONG_STORE_CATALOG} from './song-economy';
 
 export type AchievementMilestoneType='first-clear'|'s-rank'|'full-combo';
 export type AchievementMilestone={songId:string;difficulty:'ANY'|'EASY'|'NORMAL'|'HARD';milestone:AchievementMilestoneType;coinAwarded:number;earnedAt?:string};
+export type MasteryDifficulty='EASY'|'NORMAL'|'HARD';
 export type SongAchievementProgress={
  songId:string;
  unlocked:boolean;
  firstClear:boolean;
  sRanks:number;
  fullCombos:number;
+ sRankDifficulties:MasteryDifficulty[];
+ fullComboDifficulties:MasteryDifficulty[];
 };
 export type AchievementProgressSummary={
  unlockedSongs:number;
@@ -40,6 +43,7 @@ export const parseLocalCoinMilestones=(keys:string[]):AchievementMilestone[]=>{
 export const normalizeCloudCoinMilestones=(rows:unknown[]):AchievementMilestone[]=>{
  const out:AchievementMilestone[]=[];
  for(const raw of rows){
+  if(!raw||typeof raw!=='object')continue;
   const row=raw as Record<string,unknown>;
   const songId=String(row.song_id||''),difficulty=String(row.difficulty||''),milestone=String(row.milestone||'');
   if(!OFFICIAL_IDS.has(songId)||!DIFFICULTIES.has(difficulty)||!MILESTONES.has(milestone as AchievementMilestoneType))continue;
@@ -60,7 +64,7 @@ export const buildAchievementProgress=(milestones:AchievementMilestone[],unlocke
  const bySong=new Map<string,{first:boolean;s:Set<string>;fc:Set<string>}>();
  for(const entry of SONG_STORE_CATALOG)bySong.set(entry.songId,{first:false,s:new Set(),fc:new Set()});
  for(const item of milestones){
-  if(!OFFICIAL_IDS.has(item.songId))continue;
+  if(!OFFICIAL_IDS.has(item.songId)||!DIFFICULTIES.has(item.difficulty)||!MILESTONES.has(item.milestone))continue;
   const key=`${item.songId}:${item.difficulty}:${item.milestone}`;
   if(seen.has(key))continue;
   seen.add(key);
@@ -71,7 +75,16 @@ export const buildAchievementProgress=(milestones:AchievementMilestone[],unlocke
  }
  const songs=SONG_STORE_CATALOG.map(entry=>{
   const bucket=bySong.get(entry.songId)!;
-  return{songId:entry.songId,unlocked:unlocked.has(entry.songId),firstClear:bucket.first,sRanks:bucket.s.size,fullCombos:bucket.fc.size};
+  const order:MasteryDifficulty[]=['EASY','NORMAL','HARD'];
+  return{
+   songId:entry.songId,
+   unlocked:unlocked.has(entry.songId),
+   firstClear:bucket.first,
+   sRanks:bucket.s.size,
+   fullCombos:bucket.fc.size,
+   sRankDifficulties:order.filter(difficulty=>bucket.s.has(difficulty)),
+   fullComboDifficulties:order.filter(difficulty=>bucket.fc.has(difficulty))
+  };
  });
  const firstClears=songs.filter(song=>song.firstClear).length;
  const sRanks=songs.reduce((sum,song)=>sum+song.sRanks,0);
