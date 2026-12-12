@@ -38,3 +38,17 @@ Deno.test('migration keeps old scores and uses a distinct V6 row at every diffic
  assert(sql.includes('p_run_id, p_miss_hits, true'));
  assert(!/\b(delete\s+from|truncate\s+table|drop\s+table|update\s+public\.player_song_scores)\b/i.test(sql));
 });
+
+import {versionForSong,scoreVersionForSong,localScoreKey} from '../src/chart-version.ts';
+Deno.test('V6 rollout is song-specific and preserves legacy local and cloud scores',()=>{
+ for(const d of ['EASY','NORMAL','HARD']){
+  assertEquals(versionForSong('through-fire-flames',false),5);
+  assertEquals(versionForSong('through-fire-flames',true),6);
+  assertEquals(versionForSong('crazy-train',true),5);
+  assertEquals(scoreVersionForSong('through-fire-flames',d,true),6);
+  assertEquals(scoreVersionForSong('through-fire-flames',d,false),d==='HARD'?5:4);
+  assertEquals(localScoreKey('through-fire-flames',d,true),'ntr-high-through-fire-flames-'+d+'-v6');
+  assertEquals(localScoreKey('through-fire-flames',d,false),'ntr-high-through-fire-flames-'+d+(d==='HARD'?'-v5':''));
+  assertEquals(localScoreKey('tap-custom',d,true),'ntr-high-tap-custom-'+d);
+ }
+});

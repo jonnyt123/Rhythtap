@@ -50,9 +50,9 @@ const stabilityTransform=await readFile('scripts/stability-transform.ts','utf8')
 const common=await readFile('src/multiplayer-common.ts','utf8');
 const session=await readFile('src/multiplayer-session.ts','utf8');
 const vite=await readFile('vite.config.ts','utf8');
-assert.match(stabilityTransform,/body:JSON\.stringify\(\{songId:input\.songId,difficulty:input\.difficulty,chartVersion:5,events:input\.events\}\)/,'signed-in solo submissions must explicitly opt into authoritative chart v5');
-assert.match(common,/functionRequest\(\{action:'register',chartVersion:5,\.\.\.input\}\)/,'match registration must explicitly opt into chart v5');
-assert.match(session,/functionRequest\(\{action:'finalize',chartVersion:5,/,'match finalization must explicitly opt into chart v5');
+assert.match(stabilityTransform,/body:JSON\.stringify\(\{songId:input\.songId,difficulty:input\.difficulty,chartVersion:versionForSong\(input\.songId\),events:input\.events\}\)/,'signed-in solo submissions must explicitly opt into authoritative chart v5');
+assert.match(common,/functionRequest\(\{action:'register',chartVersion:versionForSong\(input\.songId\),\.\.\.input\}\)/,'match registration must explicitly opt into chart v5');
+assert.match(session,/functionRequest\(\{action:'finalize',chartVersion:versionForSong\(current\.songId\),/,'match finalization must explicitly opt into chart v5');
 assert.doesNotMatch(vite,/chartV4RolloutTransform|chart-v4-rollout-transform/,'chart version rollout must not depend on a Vite transform');
 
 assert.match(session,/payload\?\.matchId!==active\.matchId/,'multiplayer packets must be scoped to the active match');
