@@ -149,7 +149,7 @@ async function makeZip(files) {
 
 const allFiles = await collectFiles(sourceDir);
 await verifyBuild(allFiles);
-if(process.argv[2] === 'dist-crazygames'){
+if(['dist-crazygames','dist-crazygames-sdk'].includes(process.argv[2])){
  const bytes=(await Promise.all(allFiles.map(file=>stat(file.absolute)))).reduce((sum,file)=>sum+file.size,0);
  if(bytes>20_000_000 || allFiles.length>1500)throw new Error('Portal download budget exceeded');
  if(allFiles.some(file=>file.relative.startsWith('audio/')||file.relative.startsWith('previews/')))throw new Error('Recorded audio found in originals-only portal build');
