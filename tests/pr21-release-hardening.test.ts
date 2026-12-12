@@ -41,7 +41,7 @@ Deno.test('Hard V5 density keeps two-note chords atomic',()=>{
 });
 
 Deno.test('V5 result plumbing is complete',()=>{
- assert(validateMatch.includes(".in('validation_version',[2,3,4,5])"));
+ assert(validateMatch.includes(".in('validation_version',[2,3,4,5,6])"));
  assert(recordSolo.includes('p_chart_version:chartVersion'));
  assert(main.includes("const highScoreFor=(songId:string,difficulty:Difficulty)=>Number(localStorage.getItem(`ntr-high-${songId}-${difficulty}${difficulty==='HARD'&&!songId.startsWith('tap-')?'-v5':''}`)||0);"));
  assert(main.includes("difficulty==='HARD'&&!song.id.startsWith('tap-')?'-v5':''"));
