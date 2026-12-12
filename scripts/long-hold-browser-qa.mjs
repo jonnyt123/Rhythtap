@@ -1,0 +1,89 @@
+import {chromium,webkit} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+
+const base=process.env.RHYTHTAP_QA_URL||'http://127.0.0.1:4173/Rhythtap/';
+const origin=new URL(base).origin;
+const notes=[{id:0,time:2000,lane:0,duration:3000},{id:1,time:6000,lane:1,duration:2200},{id:2,time:9000,lane:2}];
+const song={id:'tap-qa-long-hold',title:'QA Long Hold',artist:'Synthetic QA',bpm:120,color:'#00dfff',root:45,progression:[0],melody:[0],unlockLevel:1,duration:12,localAudio:true,audioName:'qa.wav',charts:{EASY:notes,NORMAL:notes,HARD:notes}};
+await mkdir('hold-qa',{recursive:true});
+for(const [engine,launcher] of [['chromium',chromium],['webkit',webkit]]){
+ const browser=await launcher.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(15000);
+  const errors=[];
+  page.on('pageerror',e=>errors.push(String(e)));
+  // Local synthetic fixture, no live user/account/analytics writes.
+  await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.abort());
+  await page.addInitScript(({song})=>{
+   localStorage.setItem('rhythtap-tutorial-complete-v1','1');
+   localStorage.setItem('rhythtap-tutorial-seen','1');
+   localStorage.setItem('rhythtap-calibration-offset-v1','0');
+   localStorage.setItem('ntr-speed','1');
+   localStorage.setItem('rhythtap-imported-songs',JSON.stringify([song]));
+   const play=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(){window.__qaMedia=this;return play.call(this)};
+  },{song});
+  await page.goto(base,{waitUntil:'domcontentloaded'});
+  await page.evaluate(async id=>{
+   const rate=8000,samples=rate*12,buffer=new ArrayBuffer(44+samples*2),view=new DataView(buffer);
+   const ascii=(at,s)=>{for(let i=0;i<s.length;i++)view.setUint8(at+i,s.charCodeAt(i))};
+   ascii(0,'RIFF');view.setUint32(4,36+samples*2,true);ascii(8,'WAVE');ascii(12,'fmt ');
+   view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+   view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+   ascii(36,'data');view.setUint32(40,samples*2,true);
+   for(let i=0;i<samples;i++)view.setInt16(44+i*2,Math.round(900*Math.sin(i*2*Math.PI*220/rate)),true);
+   await new Promise((resolve,reject)=>{
+    const req=indexedDB.open('rhythtap-audio',1);
+    req.onupgradeneeded=()=>req.result.createObjectStore('tracks');
+    req.onerror=()=>reject(req.error);
+    req.onsuccess=()=>{const db=req.result,tx=db.transaction('tracks','readwrite');tx.objectStore('tracks').put(new Blob([buffer],{type:'audio/wav'}),id);tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)}};
+   });
+  },song.id);
+  await page.reload({waitUntil:'domcontentloaded'});
+  if(await page.locator('.tutorial-screen').count())await page.getByRole('button',{name:'Exit tutorial'}).click();
+  await page.locator('.metal-home').waitFor();
+  await page.locator('.metal-menu-charts').click();
+  await page.locator('.imported-play').first().click();
+  await page.getByRole('button',{name:'TAP TO START',exact:true}).tap();
+  await page.waitForFunction(()=>window.__qaMedia&&!window.__qaMedia.paused&&window.__qaMedia.currentTime>.1&&!document.querySelector('.game .modal')&&!document.querySelector('.rt-preroll'));
+  const clock=async time=>{await page.waitForFunction(t=>window.__qaMedia?.currentTime>=t&&!window.__qaMedia.paused,time,{timeout:15000,polling:'raf'})};
+  const score=async()=>Number((await page.locator('.gamehud .score strong').innerText()).replace(/\D/g,''));
+  await clock(1.94);
+  await page.keyboard.down('d');
+  const held=page.locator('.note.active-hold[data-id="0"]');
+  await held.waitFor({state:'visible'});
+  const headScore=await score();
+  assert(headScore>=350,'hold head was not judged');
+  await clock(2.9);
+  assert(await held.isVisible(),'held note disappeared after head left render window');
+  const middle=await held.boundingBox();
+  assert(middle&&middle.height>28,'long hold tail not painted');
+  await page.screenshot({path:'hold-qa/'+engine+'-active-hold.png'});
+  await clock(4.3);
+  assert(await held.isVisible(),'active hold disappeared before tail');
+  const later=await held.boundingBox();
+  assert(later&&later.height<middle.height,'hold tail failed to contract');
+  await clock(5.05);
+  await held.waitFor({state:'hidden'});
+  await page.keyboard.up('d');
+  const completeScore=await score();
+  assert(completeScore>=headScore+600,'hold completion bonus not awarded');
+  await clock(5.94);
+  await page.keyboard.down('f');
+  const second=page.locator('.note.active-hold[data-id="1"]');
+  await second.waitFor({state:'visible'});
+  const beforeBreak=await score();
+  await clock(6.45);
+  await page.keyboard.up('f');
+  await second.waitFor({state:'hidden'});
+  assert.equal(await score(),beforeBreak,'early release awarded unexpected bonus');
+  await page.locator('.feedback strong.miss').waitFor({state:'visible',timeout:1000});
+  const metrics=await page.evaluate(()=>JSON.parse(document.documentElement.dataset.gamePerf||'null'));
+  assert.deepEqual(errors,[]);
+  console.log(JSON.stringify({engine,headScore,completeScore,beforeBreak,holdVisiblePastWindow:true,tailShrank:true,earlyBreak:true,metrics}));
+  await page.getByRole('button',{name:'Exit track'}).tap();
+  await page.close();
+ }finally{await browser.close()}
+}
