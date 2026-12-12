@@ -1,0 +1,62 @@
+name: CrazyGames Originals QA
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/crazygames-*.mjs'
+      - 'scripts/crazygames-*.ts'
+      - 'scripts/package-itch.mjs'
+      - 'vite.config.ts'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'src/**'
+      - '.github/workflows/crazygames-qa.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  portal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Build originals-only archive
+        run: npm run build:crazygames
+        env:
+          VITE_RHYTHTAP_BUILD: ${{ github.sha }}
+      - name: Install browser runtime
+        run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - name: Start isolated portal preview
+        run: |
+          npx vite preview --mode crazygames --host 127.0.0.1 --port 4173 --strictPort > /tmp/portal-preview.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/portal-preview.log
+          exit 1
+      - name: Mobile browser smoke and network isolation
+        run: node scripts/crazygames-browser-qa.mjs
+      - name: Upload portal evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: crazygames-qa-${{ github.sha }}
+          path: |
+            artifacts/rhythmtap-crazygames.zip
+            portal-*.png
+          if-no-files-found: warn
+          retention-days: 14
