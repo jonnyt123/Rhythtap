@@ -53,6 +53,8 @@ jobs:
         run: deno test --node-modules-dir=auto --allow-read tests/chart-quality-v4.test.ts
       - name: Run chart V5 Hard density and parity audit
         run: deno test --node-modules-dir=auto --allow-read tests/chart-quality-v5.test.ts
+      - name: Verify generated Fire and Flames V6 chart and old score compatibility
+        run: deno test --node-modules-dir=auto --allow-read tests/fire-flames-v6.test.ts
       - name: Run engagement UI regression guards
         run: deno test --allow-read tests/engagement-ui.test.ts
       - name: Run track preview download and cancellation guards

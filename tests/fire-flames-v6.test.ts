@@ -1,0 +1,29 @@
+import {assert,assertEquals,assertThrows} from 'https://deno.land/std@0.224.0/assert/mod.ts';
+import {makeFireFlamesChart,FIRE_FLAMES_AUDIO_SHA256,FIRE_FLAMES_DURATION_MS} from '../supabase/functions/_shared/fire-flames-chart-v6.ts';
+import {buildCanonicalChart,normalizeChartVersion,validateAgainstChart} from '../supabase/functions/validate-match/chart-validator.ts';
+import {buildCanonicalChart as legacy} from '../supabase/functions/validate-match/validator-v5.ts';
+const limits={EASY:{gap:330,cap:3,count:399},NORMAL:{gap:185,cap:4,count:825},HARD:{gap:125,cap:6,count:1493}} as const;
+Deno.test('V6 uses exact verified audio and retains V5 compatibility',async()=>{
+ const audio=await Deno.readFile('public/audio/through-fire-flames.mp3');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',audio))).map(b=>b.toString(16).padStart(2,'0')).join('');
+ assertEquals(digest,FIRE_FLAMES_AUDIO_SHA256);
+ assertEquals(normalizeChartVersion(6),6);assertEquals(normalizeChartVersion(undefined),3);
+ for(const d of ['EASY','NORMAL','HARD'] as const)assertEquals(buildCanonicalChart('through-fire-flames',d,undefined,5),legacy('through-fire-flames',d));
+ assertThrows(()=>buildCanonicalChart('crazy-train','HARD',undefined,6));
+});
+Deno.test('V6 chart geometry, density, versioned server parity and scoring',()=>{
+ for(const difficulty of ['EASY','NORMAL','HARD'] as const){
+  const chart=buildCanonicalChart('through-fire-flames',difficulty,undefined,6),notes=makeFireFlamesChart(difficulty),limit=limits[difficulty];
+  assertEquals(chart.notes,notes);assertEquals(notes.length,limit.count);
+  const last=[-Infinity,-Infinity,-Infinity];let left=0;
+  for(let i=0;i<notes.length;i++){
+   const n=notes[i];assertEquals(n.id,i);assert(n.time>=100&&n.time<FIRE_FLAMES_DURATION_MS);assert(n.lane>=0&&n.lane<3);assert(n.time-last[n.lane]>=260);last[n.lane]=n.time;
+   if(i)assert(n.time-notes[i-1].time>=limit.gap);
+   while(notes[left].time<=n.time-1000)left++;
+   assert(i-left+1<=limit.cap);
+  }
+  const events=notes.map(n=>({kind:'PERFECT',noteId:n.id,lane:n.lane,atMs:n.time}));
+  const result=validateAgainstChart(events,chart);
+  assertEquals(result.perfect,notes.length);assertEquals(result.miss,0);assertEquals(result.accuracy,100);assertEquals(result.maxCombo,notes.length);
+ }
+});
