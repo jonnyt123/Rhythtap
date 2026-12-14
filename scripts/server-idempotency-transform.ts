@@ -17,7 +17,7 @@ const patchAccount=(source:string)=>{
  let code=source;
  code=replaceRequired(code,'controller run id',"recordGame:(input:{songId:string;difficulty:string;events:GameplayJudgementEvent[]})=>Promise<ProgressAward|null>;","recordGame:(input:{songId:string;difficulty:string;events:GameplayJudgementEvent[];runId:string})=>Promise<ProgressAward|null>;");
  code=replaceRequired(code,'record game run id input',"const recordGame=useCallback(async(input:{songId:string;difficulty:string;events:GameplayJudgementEvent[]})=>","const recordGame=useCallback(async(input:{songId:string;difficulty:string;events:GameplayJudgementEvent[];runId:string})=>");
- code=replaceRequired(code,'record game run id body',"body:JSON.stringify({songId:input.songId,difficulty:input.difficulty,chartVersion:5,events:input.events})","body:JSON.stringify({songId:input.songId,difficulty:input.difficulty,chartVersion:5,events:input.events,runId:input.runId})");
+ code=replaceRequired(code,'record game run id body',"body:JSON.stringify({songId:input.songId,difficulty:input.difficulty,chartVersion:versionForSong(input.songId),events:input.events})","body:JSON.stringify({songId:input.songId,difficulty:input.difficulty,chartVersion:versionForSong(input.songId),events:input.events,runId:input.runId})");
  return code;
 };
 

@@ -41,12 +41,12 @@ Deno.test('Hard V5 density keeps two-note chords atomic',()=>{
 });
 
 Deno.test('V5 result plumbing is complete',()=>{
- assert(validateMatch.includes(".in('validation_version',[2,3,4,5])"));
+ assert(validateMatch.includes(".in('validation_version',[2,3,4,5,6])"));
  assert(recordSolo.includes('p_chart_version:chartVersion'));
- assert(main.includes("const highScoreFor=(songId:string,difficulty:Difficulty)=>Number(localStorage.getItem(`ntr-high-${songId}-${difficulty}${difficulty==='HARD'&&!songId.startsWith('tap-')?'-v5':''}`)||0);"));
- assert(main.includes("difficulty==='HARD'&&!song.id.startsWith('tap-')?'-v5':''"));
- assert(account.includes("or('difficulty.neq.HARD,chart_version.eq.5')"));
- assert(ranked.includes("eq('chart_version',difficulty==='HARD'?5:4)"));
+ assert(main.includes("const highScoreFor=(songId:string,difficulty:Difficulty)=>Number(localStorage.getItem(localScoreKey(songId,difficulty))||0);"));
+ assert(main.includes("localScoreKey(song.id,difficulty)"));
+ assert(account.includes("or(FIRE_FLAMES_V6_ENABLED?'difficulty.neq.HARD,chart_version.in.(5,6)':'difficulty.neq.HARD,chart_version.eq.5')"));
+ assert(ranked.includes("eq('chart_version',scoreVersionForSong(songId,difficulty,FIRE_FLAMES_V6_ENABLED&&!legacyChart))"));
  assert(!vite.includes('scoreVersionV5Transform'));
  assert(!vite.includes('score-version-v5-transform'));
 });
