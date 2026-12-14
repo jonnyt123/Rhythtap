@@ -8,6 +8,7 @@ run('node',['tests/stability-regressions.test.mjs']);
 
 const denoTests=[
  ['tests/gameplay-quality.test.ts'],
+ ['tests/gameplay-frame.test.ts'],
  ['tests/input-timing.test.ts'],
  ['tests/media-clock.test.ts'],
  ['tests/dense-note-matcher.test.ts'],
