@@ -1,0 +1,5 @@
+/* notePose.yPx is the judgment point, not the top edge of a circular note.
+   Translate the tap head by its own half-height without altering the existing
+   animated transform, scale, hit windows or lane input geometry. */
+.game .note:not(.hold){translate:0 -50%}
+.game .note.hold:before{translate:0 -50%}

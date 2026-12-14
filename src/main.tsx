@@ -7,6 +7,7 @@ import {firstEligibleNote,visibleLaneNotes} from './lane-note-window';
 import {notePose,advanceJudgement,holdBonus} from './gameplay-frame';
 import './styles.css';
 import './ux.css';
+import './note-head-alignment.css';
 import {versionForSong,localScoreKey} from './chart-version';
 import {makeFireFlamesChart} from '../supabase/functions/_shared/fire-flames-chart-v6';
 

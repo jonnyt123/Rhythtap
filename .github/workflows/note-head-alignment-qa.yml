@@ -1,0 +1,37 @@
+name: Note head receptor geometry QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/note-head-alignment.css'
+      - 'scripts/note-head-alignment-qa.mjs'
+      - '.github/workflows/note-head-alignment-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  alignment:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_STRIPE_BILLING_ENV: test
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/alignment.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:4173/Rhythtap/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/alignment.log
+          exit 1
+      - run: node scripts/note-head-alignment-qa.mjs
