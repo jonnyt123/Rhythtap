@@ -1,0 +1,33 @@
+name: V6 database migration QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/20261212121000_fire_flames_chart_v6.sql'
+      - 'tests/fire-flames-migration.sql'
+      - '.github/workflows/fire-flames-migration-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Qualify exact migration on disposable PostgreSQL
+        env:
+          PGPASSWORD: fixture-only
+        run: psql -h localhost -U postgres -d fixture -v ON_ERROR_STOP=1 -f tests/fire-flames-migration.sql
