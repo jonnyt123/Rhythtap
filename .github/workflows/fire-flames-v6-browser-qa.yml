@@ -1,0 +1,38 @@
+name: Fire and Flames V6 enabled browser QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/fire-flames-v6-browser-qa.mjs'
+      - '.github/workflows/fire-flames-v6-browser-qa.yml'
+      - 'src/chart-version.ts'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_FIRE_FLAMES_CHART_V6: '1'
+          VITE_STRIPE_BILLING_ENV: test
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium
+      - run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/fire-v6.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:4173/Rhythtap/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/fire-v6.log
+          exit 1
+      - run: node scripts/fire-flames-v6-browser-qa.mjs
