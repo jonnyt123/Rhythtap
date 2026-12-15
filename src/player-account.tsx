@@ -5,6 +5,7 @@ import {getAccountSupabaseClient} from './supabase-account-client';
 import {ProBadge,attachProBadges} from './pro-badge';
 import './player-account.css';
 import {FIRE_FLAMES_V6_ENABLED,versionForSong} from './chart-version';
+import {nearestV6Enabled,orderedV6Events} from './v6-tap-judgement';
 
 export type CloudPlayerProfile={
  userId:string;username:string;displayName:string;bio:string;accent:'cyan'|'violet'|'pink'|'lime'|'gold';isPublic:boolean;proBadge:boolean;

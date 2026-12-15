@@ -36,3 +36,15 @@ export function visibleLaneNotes<T extends TimedNote>(
   else if (!visible.some(note => note.id === active.id)) visible.push(active);
   return visible;
 }
+
+// V6 has tap-only notes and strictly increasing IDs/times. Prefer the closest eligible
+// note, preserving the earlier note on equal distances and all inclusive boundaries.
+export function nearestEligibleNote<T extends TimedNote>(notes:readonly T[],time:number,windowMs:number,judged:ReadonlySet<number>):T|undefined{
+ let best:T|undefined, distance=Infinity;
+ for(let i=lowerBound(notes,time-windowMs);i<notes.length;i++){
+  const note=notes[i];if(note.time>time+windowMs)break;
+  if(judged.has(note.id))continue;const delta=Math.abs(note.time-time);
+  if(delta<distance){best=note;distance=delta}
+ }
+ return best;
+}

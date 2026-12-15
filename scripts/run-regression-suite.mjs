@@ -19,6 +19,7 @@ const denoTests=[
  ['--node-modules-dir=auto','tests/chart-quality-v4.test.ts'],
  ['--node-modules-dir=auto','tests/chart-quality-v5.test.ts'],
  ['--node-modules-dir=auto','tests/fire-flames-v6.test.ts'],
+ ['--node-modules-dir=auto','tests/v6-nearest-score-parity.test.ts'],
  ['tests/engagement-ui.test.ts'],
  ['tests/progression-idempotency.test.ts'],
  ['tests/song-store.test.ts'],
