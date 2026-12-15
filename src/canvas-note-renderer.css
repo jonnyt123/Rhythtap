@@ -13,3 +13,9 @@
 .game.canvas-notes.graphics-low .arena:before{transform:none!important;transition:none!important;filter:none!important}
 .game.canvas-notes.graphics-low .note-canvas{contain:paint;will-change:transform}
 .game.canvas-notes.graphics-low .gamehud,.game.canvas-notes.graphics-low .gamehud *,.game.canvas-notes.graphics-low .meters{filter:none!important;backdrop-filter:none!important;text-shadow:none!important}
+
+/* The canvas is an additional child, so .lane:last-child no longer matches.
+   Preserve the original third lane border and its exact content-box center. */
+.game.canvas-notes .arena>.lane:nth-child(3){border-right:1px solid #8b91972c!important}
+.game.canvas-notes.graphics-low .arena{background:linear-gradient(180deg,#111019,#08070d)!important}
+.game.canvas-notes.graphics-low .lane:after{transition:none!important}

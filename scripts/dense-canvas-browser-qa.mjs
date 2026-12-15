@@ -56,7 +56,7 @@ for(const [engine,launcher,arms] of [['webkit',webkit,['A1','B','A2']],['chromiu
  },notes);
  const response=facts.events.filter(e=>Number.isFinite(e.latency));
  const row={engine,arm,notes:facts.notes,score:facts.score,scoredDispatches:response.length,frameCount:facts.frames.length,fps:1000*facts.frames.length/facts.frames.reduce((a,b)=>a+b,0),p95FrameMs:percentile(facts.frames,.95),longFrames:facts.frames.filter(x=>x>24).length,over50:facts.frames.filter(x=>x>50).length,p95InputToScoreMutationMs:percentile(response.map(e=>e.latency),.95),p95HandlerMs:percentile(facts.events.map(e=>e.handlerMs),.95),p95DispatchLatenessMs:percentile(facts.events.map(e=>e.clockError),.95),bounds:facts.bounds,arena:facts.arena,dpr:facts.dpr,canvas:facts.canvas};
- if(arm==='B'){assert(facts.canvas);assert(facts.canvas[0]<=Math.ceil(facts.arena[0]*1.5));assert(facts.canvas[1]<=Math.ceil(facts.arena[1]*1.5));assert.equal(facts.canvas[2],facts.arena[0]);assert.equal(facts.canvas[3],facts.arena[1])}else assert.equal(facts.canvas,null);
+ if(arm==='B'){assert(facts.canvas);assert.equal(facts.canvas[0],facts.arena[0]);assert.equal(facts.canvas[1],facts.arena[1]);assert.equal(facts.canvas[2],facts.arena[0]);assert.equal(facts.canvas[3],facts.arena[1])}else assert.equal(facts.canvas,null);
  assert.equal(facts.events.length,notes.length);assert.equal(response.length,notes.length);assert.deepEqual(errors,[]);assert(row.score>0&&row.frameCount>0);results.push(row);console.log('DENSE_QA',JSON.stringify(row));
  await page.close();
  }}finally{await browser.close()}

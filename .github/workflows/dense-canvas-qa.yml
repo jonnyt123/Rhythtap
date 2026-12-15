@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/dense-canvas-browser-qa.mjs'
+      - 'scripts/canvas-hold-browser-qa.mjs'
       - 'src/canvas-note-renderer.ts'
       - 'src/canvas-note-renderer.css'
       - '.github/workflows/dense-canvas-qa.yml'
@@ -37,3 +38,4 @@ jobs:
           cat /tmp/qa.log
           exit 1
       - run: node scripts/dense-canvas-browser-qa.mjs
+      - run: node scripts/canvas-hold-browser-qa.mjs
