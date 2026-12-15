@@ -57,6 +57,8 @@ jobs:
         run: deno test --node-modules-dir=auto --allow-read tests/chart-quality-v5.test.ts
       - name: Verify generated Fire and Flames V6 chart and old score compatibility
         run: deno test --node-modules-dir=auto --allow-read tests/fire-flames-v6.test.ts
+      - name: Qualify nearest V6 tap assignment and authoritative score parity
+        run: deno test --unstable-sloppy-imports --node-modules-dir=auto --allow-read tests/v6-nearest-score-parity.test.ts
       - name: Run engagement UI regression guards
         run: deno test --allow-read tests/engagement-ui.test.ts
       - name: Run track preview download and cancellation guards

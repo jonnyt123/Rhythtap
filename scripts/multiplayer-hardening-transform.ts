@@ -14,8 +14,8 @@ const patchMain=(source:string)=>{
   "  <GameplayMeters energy={energy} pulse={pulse}/>\n  <MultiplayerHud session={multiplayerSession} localScore={score}/>",
   "  {!multiplayerSession.enabled&&<GameplayMeters energy={energy} pulse={pulse}/>}\n  <MultiplayerHud session={multiplayerSession} localScore={score}/>");
  code=replaceRequired(code,'background recovery cannot fail battle',
-  "if(skipped){countsRef.current={...countsRef.current,MISS:countsRef.current.MISS+skipped};comboRef.current=0;energyRef.current=Math.max(0,energyRef.current-Math.min(40,skipped*8));setCounts(countsRef.current);setCombo(0);setEnergy(energyRef.current)}nowRef.current=target;",
-  "if(skipped){countsRef.current={...countsRef.current,MISS:countsRef.current.MISS+skipped};comboRef.current=0;setCounts(countsRef.current);setCombo(0)}nowRef.current=target;");
+  "if(skipped){if(nearestV6){const next=v6Ledger.current.snapshot();scoreRef.current=next.score;comboRef.current=next.combo;maxRef.current=next.maxCombo;countsRef.current=next.counts;setScore(next.score);setMaxCombo(next.maxCombo)}else{countsRef.current={...countsRef.current,MISS:countsRef.current.MISS+skipped};comboRef.current=0;}energyRef.current=Math.max(0,energyRef.current-Math.min(40,skipped*8));setCounts(countsRef.current);setCombo(comboRef.current);setEnergy(energyRef.current)}nowRef.current=target;",
+  "if(skipped){if(nearestV6){const next=v6Ledger.current.snapshot();scoreRef.current=next.score;comboRef.current=next.combo;maxRef.current=next.maxCombo;countsRef.current=next.counts;setScore(next.score);setMaxCombo(next.maxCombo)}else{countsRef.current={...countsRef.current,MISS:countsRef.current.MISS+skipped};comboRef.current=0;}setCounts(countsRef.current);setCombo(comboRef.current)}nowRef.current=target;");
  return code;
 };
 
