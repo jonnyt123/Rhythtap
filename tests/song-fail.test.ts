@@ -45,7 +45,7 @@ Deno.test('retry fully resets gameplay state before restarting transport',()=>{
 Deno.test('health is synchronous and miss processing stops on the failure frame',()=>{
  assert(main.includes('Math.min(100,energyRef.current+applied)'));
  assert(main.includes('energyRef.current=next;if(next<=0)failedRef.current=true;setEnergy(next)'));
- assert(main.includes("applyJudge('MISS',n.lane)}if(failedRef.current)break"));
+ assert(main.includes("applyJudge('MISS',n.lane,undefined,n.id)}if(failedRef.current)break"));
 });
 
 Deno.test('failure UI warns without obscuring gameplay accessibility',()=>{
