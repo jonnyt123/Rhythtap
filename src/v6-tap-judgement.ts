@@ -1,4 +1,4 @@
-import {advanceJudgement,type FrameJudge,type FrameScore} from './gameplay-frame.ts';
+import {advanceJudgement,type FrameJudge,type FrameScore} from './gameplay-frame';
 // Experimental, opt-in until the actual production browser and server parity gates pass.
 export const nearestV6Enabled=()=>(import.meta as ImportMeta & {env?:Record<string,string>}).env?.VITE_V6_NEAREST_TAP==='1';
 export const orderedV6Events=<T extends {atMs:number}>(events:readonly T[]):T[]=>[...events].sort((a,b)=>a.atMs-b.atMs);
