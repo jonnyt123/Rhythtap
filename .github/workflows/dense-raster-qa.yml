@@ -1,0 +1,37 @@
+name: Dense note input and raster A-B-A
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/dense-raster-browser-qa.mjs'
+      - 'src/dense-mobile-raster-candidate.css'
+      - '.github/workflows/dense-raster-qa.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dense:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          VITE_STRIPE_BILLING_ENV: test
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort >/tmp/qa.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:4173/Rhythtap/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/qa.log
+          exit 1
+      - run: node scripts/dense-raster-browser-qa.mjs

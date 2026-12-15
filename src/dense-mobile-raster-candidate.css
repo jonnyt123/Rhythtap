@@ -1,0 +1,15 @@
+/* Candidate: preserve the receptor geometry while reducing mobile LOW raster cost.
+   Only applied in the benchmark until qualified. */
+@media (pointer:coarse) and (max-width:768px){
+ .game.graphics-low .arena{perspective:none!important;clip-path:none!important;filter:none!important;backdrop-filter:none!important;isolation:auto!important}
+ .game.graphics-low .arena:before{background:repeating-linear-gradient(180deg,#ffffff0b 0 1px,transparent 1px 72px)!important;opacity:.55!important}
+ .game.graphics-low .lane{background:transparent!important;box-shadow:none!important}
+ .game.graphics-low .note:not(.hold){transform:translate3d(-50%,var(--note-y),0) scale(var(--note-scale,1))!important;box-shadow:0 1px 2px #0008!important;filter:none!important;transition:none!important;animation:none!important}
+ .game.graphics-low .note:not(.hold)>i,.game.graphics-low .note:not(.hold)>b{display:none!important}
+ .game.graphics-low .note.hold,.game.graphics-low .note.active-hold{box-shadow:none!important;animation:none!important;filter:none!important}
+ .game.graphics-low .lane:after{transform:translate(-50%,-50%)!important;box-shadow:none!important;transition:none!important}
+ .game.graphics-low .lane:has(.pad:active):after{box-shadow:none!important;background:var(--lane)!important;border-color:#fff!important}
+ .game.graphics-low .lane.holding:before{box-shadow:none!important;filter:none!important}
+ .game.graphics-low .feedback strong,.game.graphics-low .feedback>span{animation:none!important;text-shadow:none!important;filter:none!important}
+ .game.graphics-low .hit-burst{display:none!important}
+}
