@@ -1,0 +1,5 @@
+/* All visual heads share the lane-local judgment coordinate. Eliminate local
+   perspective projection on the circles, but leave the arena and input layout intact. */
+.game .note:not(.hold){transform:translate3d(-50%,calc(var(--note-y) - 50%),0) scale(var(--note-scale,1))!important}
+.game .note.hold:before{transform:translate(-50%,-50%) scale(var(--note-scale,1))!important;transform-origin:50% 50%!important}
+.game .lane:after{transform:translate(-50%,-50%)!important}
