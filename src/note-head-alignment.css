@@ -1,5 +1,5 @@
-/* notePose.yPx is the judgment point, not the top edge of a circular note.
-   Translate the tap head by its own half-height without altering the existing
-   animated transform, scale, hit windows or lane input geometry. */
-.game .note:not(.hold){translate:0 -50%}
-.game .note.hold:before{translate:0 -50%}
+/* All visual heads share the lane-local judgment coordinate. Eliminate local
+   perspective projection on the circles, but leave the arena and input layout intact. */
+.game .note:not(.hold){transform:translate3d(-50%,calc(var(--note-y) - 50%),0) scale(var(--note-scale,1))!important}
+.game .note.hold:before{transform:translate(-50%,-50%) scale(var(--note-scale,1))!important;transform-origin:50% 50%!important}
+.game .lane:after{transform:translate(-50%,-50%)!important}
