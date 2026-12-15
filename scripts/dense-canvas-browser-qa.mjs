@@ -26,7 +26,7 @@ for(const [engine,launcher,arms] of [['webkit',webkit,['A1','B','A2']],['chromiu
   const pads=[...document.querySelectorAll('.game .pad')],scoreNode=document.querySelector('.gamehud .score strong');
   const game=document.querySelector('.game'),arena=document.querySelector('.game .arena');
   if(!game.classList.contains('graphics-low'))throw Error('Expected mobile low graphics mode');
-  const bounds=pads.map(p=>{const r=p.getBoundingClientRect();return [r.x,r.y,r.width,r.height]});
+  const bounds=pads.map(p=>{const r=p.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;for(const dy of [-25,0,25])if(!p.contains(document.elementFromPoint(x,y+dy)))throw Error('lane hit target blocked');return [r.x,r.y,r.width,r.height]});
   let index=0,previous=0,frames=[],events=[],pending=[],samples=0;
   const score=()=>Number(scoreNode.textContent.replace(/\D/g,''));
   const observer=new MutationObserver(()=>{const value=score(),stamp=performance.now();for(const event of pending){if(event.before<value&&event.latency===undefined)event.latency=stamp-event.dispatched}pending=pending.filter(e=>e.latency===undefined)});
@@ -57,13 +57,13 @@ for(const [engine,launcher,arms] of [['webkit',webkit,['A1','B','A2']],['chromiu
  const response=facts.events.filter(e=>Number.isFinite(e.latency));
  const row={engine,arm,notes:facts.notes,score:facts.score,scoredDispatches:response.length,frameCount:facts.frames.length,fps:1000*facts.frames.length/facts.frames.reduce((a,b)=>a+b,0),p95FrameMs:percentile(facts.frames,.95),longFrames:facts.frames.filter(x=>x>24).length,over50:facts.frames.filter(x=>x>50).length,p95InputToScoreMutationMs:percentile(response.map(e=>e.latency),.95),p95HandlerMs:percentile(facts.events.map(e=>e.handlerMs),.95),p95DispatchLatenessMs:percentile(facts.events.map(e=>e.clockError),.95),bounds:facts.bounds,arena:facts.arena,dpr:facts.dpr,canvas:facts.canvas};
  if(arm==='B'){assert(facts.canvas);assert(facts.canvas[0]<=Math.ceil(facts.arena[0]*1.5));assert(facts.canvas[1]<=Math.ceil(facts.arena[1]*1.5));assert.equal(facts.canvas[2],facts.arena[0]);assert.equal(facts.canvas[3],facts.arena[1])}else assert.equal(facts.canvas,null);
- assert.equal(facts.events.length,notes.length);assert.deepEqual(errors,[]);assert(row.score>0&&row.frameCount>0);results.push(row);console.log('DENSE_QA',JSON.stringify(row));
+ assert.equal(facts.events.length,notes.length);assert.equal(response.length,notes.length);assert.deepEqual(errors,[]);assert(row.score>0&&row.frameCount>0);results.push(row);console.log('DENSE_QA',JSON.stringify(row));
  await page.close();
  }}finally{await browser.close()}
 }
 for(const engine of ['webkit','chromium']){
  const rows=results.filter(r=>r.engine===engine),[a,b,c]=rows;
  assert.deepEqual(b.bounds,a.bounds);assert.deepEqual(c.bounds,a.bounds);assert.deepEqual(b.arena,a.arena);assert.equal(a.dpr,b.dpr);
- const baseline=(a.p95FrameMs+c.p95FrameMs)/2;
+ const baseline=(a.p95FrameMs+c.p95FrameMs)/2; if(engine==='webkit'){assert(b.p95FrameMs<baseline*.85,'candidate must reduce WebKit p95 by at least 15%');assert(b.fps>(a.fps+c.fps)/2*1.15,'candidate must improve WebKit FPS by at least 15%')}else{assert(b.fps>55,'Chromium regression');assert(b.p95FrameMs<=Math.max(a.p95FrameMs,c.p95FrameMs)+2,'Chromium p95 regression')}
  console.log('DENSE_COMPARISON',JSON.stringify({engine,baselineP95:baseline,candidateP95:b.p95FrameMs,baselineFPS:(a.fps+c.fps)/2,candidateFPS:b.fps,baselineResponses:(a.scoredDispatches+c.scoredDispatches)/2,candidateResponses:b.scoredDispatches,baselineInputP95:(a.p95InputToScoreMutationMs+c.p95InputToScoreMutationMs)/2,candidateInputP95:b.p95InputToScoreMutationMs}));
 }
