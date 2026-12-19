@@ -1,0 +1,57 @@
+name: CrazyGames SDK Candidate QA
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/crazygames-sdk.ts'
+      - 'scripts/crazygames-sdk-*.ts'
+      - 'scripts/crazygames-sdk-*.mjs'
+      - 'tests/crazygames-sdk.test.ts'
+      - 'vite.config.ts'
+      - 'package.json'
+      - '.github/workflows/crazygames-sdk-qa.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  sdk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: SDK adapter regression tests
+        run: deno test tests/crazygames-sdk.test.ts
+      - name: Build SDK candidate archive
+        run: npm run build:crazygames:sdk
+        env:
+          VITE_RHYTHTAP_BUILD: ${{ github.sha }}
+      - run: |
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install --with-deps chromium webkit
+      - name: Start isolated SDK candidate
+        run: |
+          npx vite preview --mode crazygames-sdk --host 127.0.0.1 --port 4173 --strictPort >/tmp/sdk-preview.log 2>&1 &
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/sdk-preview.log
+          exit 1
+      - name: Verify mocked platform lifecycle, mute and offline fallback
+        run: node scripts/crazygames-sdk-browser-qa.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: crazygames-sdk-candidate-${{ github.sha }}
+          path: artifacts/rhythmtap-crazygames-sdk.zip
+          if-no-files-found: error
+          retention-days: 7

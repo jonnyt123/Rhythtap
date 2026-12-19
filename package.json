@@ -13,7 +13,8 @@
     "qa:blockers": "node scripts/release-blocker-qa.mjs",
     "qa:mobile": "node scripts/destructive-mobile-qa-v2.mjs && node scripts/android-mobile-qa.mjs && node scripts/mobile-visual-regression.mjs && npm run qa:blockers",
     "qa:release": "npm run build && npm run test:regression",
-    "build:crazygames": "tsc && vite build --mode crazygames && node scripts/package-itch.mjs dist-crazygames rhythmtap-crazygames.zip"
+    "build:crazygames": "tsc && vite build --mode crazygames && node scripts/package-itch.mjs dist-crazygames rhythmtap-crazygames.zip",
+    "build:crazygames:sdk": "tsc && vite build --mode crazygames-sdk && node scripts/package-itch.mjs dist-crazygames-sdk rhythmtap-crazygames-sdk.zip"
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
